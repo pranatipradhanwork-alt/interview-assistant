@@ -1,0 +1,322 @@
+id,question,type,answer,grade (correct/partial/wrong/harmful),note
+1,Tell me about yourself.,hr,"**I’m an aspiring AI/ML Engineer specializing in Generative AI, with hands‑on experience fine‑tuning LLMs, building RAG pipelines, and deploying MLOps solutions.**  
+
+- MCA (CGPA 8.10) from Fakir Mohan University, now pursuing an M.Sc. in Computer Science: AI & ML at Woolf University (AlmaBetter).  
+- Delivered three end‑to‑end projects: HDFC Bank FAQ assistant, Voyage Analytics MLOps for travel, and Tata Steel machine‑failure prediction.  
+- Passionate about turning complex AI research into practical, user‑friendly applications.  
+
+**Example:** While working on the HDFC Bank FAQ Assistant, I noticed that our fine‑tuned model performed well on standard queries but failed on reworded ones—a gap missed by ROUGE scores. I led a review of 50 answers with two graders, identified the rewording issue, and refined the model, boosting fully correct answers from 62 % (31/50) to 82 % (41/50) and reducing harmful answers by 40 % (5 to 3).",,
+2,What are your strengths?,hr,"1. I bring strong attention to detail, adaptability, perseverance, time‑management and patience.  
+
+- Spotting subtle issues that metrics miss (e.g., a re‑wording failure in the HDFC FAQ assistant).  
+- Quickly shifting from chemistry/quality inspection to AI/ML engineering.  
+- Staying focused and delivering projects on schedule.  
+- Calmly resolving disputes, as I did grading paddy lots with farmers.  
+
+**Example:**  
+*Situation:* While fine‑tuning the HDFC Bank FAQ assistant, our ROUGE scores looked good but we suspected hidden errors.  
+*Task:* I needed to verify answer quality beyond word‑overlap metrics.  
+*Action:* I organized a blind two‑grader human review of 50 answers, which uncovered a re‑wording failure that ROUGE missed.  
+*Result:* Fixing the issue raised fully correct answers from 62 % to 82 % and cut harmful answers by 40 %.",,
+3,What is your biggest weakness?,hr,"1. My biggest weakness is getting nervous at the start of high‑pressure situations.  
+
+- I tend to feel the pressure initially, which can slow me down.  
+- I also hesitate to ask for help, fearing I’ll appear incompetent.  
+- I find it hard to say “no” when new tasks appear, even if my plate is full.  
+
+**Example:** When I notice my nerves easing after I begin speaking, I prepare short notes and practice out loud beforehand; if I’m still stuck after a set time limit, I now make it a point to ask for help.",,
+4,Tell me about a time you worked in a team.,hr,"1. I thrive in collaborative settings, turning diverse ideas into reliable AI solutions.  
+
+- Strong attention to detail, catching evaluation gaps.  
+- Adaptable, shifting from chemistry to AI/ML.  
+- Persistent and good at time management.  
+
+**Example:** In the HDFC FAQ assistant project, our team fine‑tuned an LLM for banking queries. I identified that ROUGE missed a rewording failure, corrected the metric, and helped the team ship a reliable FAQ assistant that met exact standards.",,
+5,Tell me about a time you made a mistake or failed.,hr,"1. I once let a model give a confident but wrong prediction because it didn’t know the input.  
+
+- Situation: In the Voyage Analytics project, an instructor entered “abc” into my gender classifier and it incorrectly returned “male.”  
+- Task: I needed to ensure the model could handle unknown names gracefully.  
+- Action: I added input validation, introduced an “uncertain” response for unknown names, and retrained the model on 31,297 world names.  
+- Result: Accuracy on never‑seen names improved from 76.4% to 88.6%, teaching me that a model must know when it doesn’t know.  
+
+Example: The Voyage Analytics gender classifier fix.",,
+6,Where do you see yourself in five years?,hr,"1. In five years I see myself leading the design of safe, well‑evaluated AI systems.  
+
+- Short‑term I’ll be shipping reliable GenAI/LLM features as part of a strong engineering team.  
+- I’ll deepen expertise in model evaluation, safety, and MLOps.  
+- I’ll mentor junior engineers and drive best‑practice standards across projects.  
+
+**Example:** My long‑term goal, as noted in my career‑goal notes, is to “lead the design of safe, well‑evaluated AI systems.”",,
+7,Why should we hire you?,hr,"1. I bring a blend of meticulous engineering, adaptable learning, and relentless perseverance that delivers reliable AI solutions.  
+
+- Strong attention to detail – I caught a ROUGE re‑wording failure in the HDFC FAQ assistant.  
+- High adaptability – transitioned from chemistry and quality inspection into AI/ML.  
+- Never‑give‑up attitude and solid time‑management skills.  
+
+**Example (STAR):**  
+*Situation:* While fine‑tuning the HDFC FAQ assistant, the evaluation metric missed a re‑wording error.  
+*Task:* Ensure the model’s responses were accurate and reliable for banking customers.  
+*Action:* I closely reviewed the outputs, identified the ROUGE oversight, and corrected the evaluation pipeline.  
+*Result:* The assistant’s performance improved, delivering trustworthy answers and demonstrating my detail‑oriented, problem‑solving approach.",,
+8,How do you handle pressure and conflict?,hr,"1. I stay calm, prepare, and address issues directly while keeping the bigger picture in mind.  
+
+- I get nervous at the start under pressure, so I prepare short notes and practice out loud.  
+- I set a time limit before asking for help when I’m stuck.  
+- I check my current tasks and deadlines before taking on new work, which helps me say no when needed.  
+
+**Example:**  
+*Situation:* While grading paddy lots, a dispute arose over whether a lot met exact standards.  
+*Task:* I needed to resolve the conflict quickly and fairly.  
+*Action:* I calmly reviewed the grading criteria, explained the standards to the farmers, and listened to their concerns.  
+*Result:* The dispute was settled peacefully, and the farmers accepted the outcome.",,
+9,What is LoRA and why did you use it?,genai,"1. LoRA (Low‑Rank Adaptation) is a technique that fine‑tunes only small adapter matrices instead of updating all the weights of a large language model.  
+
+- It reduces memory and compute requirements, letting us train on modest hardware (e.g., a laptop GPU or Apple Silicon).  
+- It preserves the original model’s knowledge while quickly adapting it to a new task.  
+- Combined with QLoRA (4‑bit loading), it makes the whole pipeline hardware‑agnostic.  
+- Training logs are tracked with MLflow for reproducibility.
+
+**Example:** In the HDFC Bank FAQ Assistant, I led the fine‑tuning pipeline using LoRA (and QLoRA) on Llama 3.2 1B. The live model trained in just 8 minutes on an RTX 4050, achieving ROUGE‑L 0.91—higher than the base model—while fitting comfortably on a laptop GPU.",,
+10,What is the difference between LoRA and QLoRA?,genai,"1. LoRA adds small trainable adapter matrices to a frozen model, while QLoRA quantizes the base model to 4‑bit so it fits in memory and runs faster, combining both to fine‑tune efficiently on limited hardware.  
+
+- LoRA trains only the adapters, leaving the original weights untouched → works on a laptop GPU or Apple Silicon.  
+- QLoRA loads the whole base model in 4‑bit precision, drastically reducing VRAM usage.  
+- Both use the same training script; QLoRA adds quantization, LoRA adds adapters.  
+- In practice, LoRA runs on Apple Silicon, QLoRA runs on NVIDIA GPUs.  
+
+**Example:** In the HDFC Bank FAQ Assistant, LoRA was used on Apple Silicon and QLoRA (4‑bit) on an RTX 4050; the live model trained in just 8 minutes, and one epoch already outperformed three epochs (ROUGE‑L 0.91 vs 0.86).",,
+11,Explain RAG in simple words.,genai,"1. RAG (Retrieval‑Augmented Generation) is a technique where a language model generates answers while pulling relevant information from an external knowledge source at query time.  
+
+- The model handles language, tone, and response style.  
+- A retrieval component fetches the most relevant documents (e.g., top‑3 FAQs).  
+- The retrieved texts are appended to the prompt so the model can ground its answer in factual data.  
+- This keeps the generation “aware” of the exact context it will see when serving users.  
+
+**Example:** In the HDFC Bank FAQ Assistant, I fine‑tuned the LLM with the exact serving prompt (system prompt + top‑3 retrieved FAQs). This RAG‑aware training boosted ROUGE‑L on customer‑worded questions from **0.51 to 0.91** (a 78% gain) and raised fully correct answers from 62% to 82% in human review.",,
+12,What was RAG-aware training in your HDFC project?,genai,"1. RAG‑aware training is fine‑tuning the LLM with the exact same prompt it will see at inference, combining a system prompt and the top‑3 retrieved FAQs so the model learns to answer using retrieved facts.
+
+- Trains the model to follow the desired tone and answer only from the FAQs.  
+- Keeps the retrieval and generation components perfectly synchronized.  
+- Boosted ROUGE‑L on customer‑worded questions from 0.51 to 0.91 (a 78 % gain).  
+
+**Example:** In the HDFC Bank FAQ Assistant, I led the fine‑tuning pipeline where the training prompt matched the serving prompt (system prompt + top‑3 retrieved FAQs), achieving the ROUGE‑L improvement above.",,
+13,Why did you not use a vector database in the HDFC project?,sql,"1. I didn’t use a vector database because the dataset was small enough for exact matrix multiplication to be fast.  
+
+- 1,405 FAQs × 384‑dim embeddings fit in a single in‑memory matrix.  
+- Cosine similarity is computed via a simple dot‑product, returning the top‑3 results in milliseconds.  
+- This avoids the overhead of setting up FAISS or pgvector for a few thousand records.  
+- If similarity falls below 0.70 the assistant escalates instead of guessing.  
+
+**Example:** In the HDFC Bank FAQ Assistant, we stored the 1,405 × 384 embedding matrix and performed exact similarity search without any external vector store.",,
+14,How do you stop an LLM from hallucinating?,genai,"1. I stop an LLM from hallucinating by combining strong guardrails with retrieval‑augmented, RAG‑aware training.  
+
+- **Guardrails & safety** – mask PII, detect prompt‑injection, block disallowed queries, and enforce strict input/output rules (tested with 36/36 red‑team attacks and 86/86 live requests).  
+- **RAG‑aware fine‑tuning** – train the model on the exact prompt it will see at inference (system prompt + top‑3 retrieved FAQs), so it learns to answer only from verified sources.  
+- **Retrieval of factual context** – the retrieved FAQs supply the facts, while the fine‑tuned model supplies the tone and answer format.  
+- **Continuous testing** – 65 pytest tests in CI ensure the guardrails stay effective.  
+
+**Example:** In the HDFC Bank FAQ Assistant, RAG‑aware training raised ROUGE‑L on customer‑worded questions from 0.51 to 0.91 (a 78 % gain) compared to a model without this approach, and the system passed all 36/36 prompt‑foo red‑team attacks and 86/86 live requests.",,
+15,How did you evaluate your fine-tuned model?,genai,"1. I evaluated the fine‑tuned model by testing it on held‑out and re‑worded questions and by running a blind human review of its answers.  
+
+- Compared base vs fine‑tuned, with and without retrieval.  
+- Used ROUGE‑L scores for automatic metrics.  
+- Conducted a two‑grader blind review of 50 answers, revealing failures that ROUGE missed.  
+- Fixed the re‑wording issue, raising fully correct answers from 62 % to 82 % (31/50 → 41/50) and cutting harmful answers by 40 % (5 → 3).  
+
+**Example:** In the HDFC Bank FAQ Assistant project, this evaluation showed the impact of RAG‑aware training, improving ROUGE‑L on customer‑worded questions from 0.51 to 0.91.",,
+16,What guardrails did you add to the HDFC assistant?,genai,"1. I added comprehensive input‑output guardrails to ensure safety, privacy and compliance.
+
+- PII masking (including card numbers typed with spaces)  
+- Prompt‑injection detection  
+- Blocking transaction‑related requests and questions about other banks  
+- Rejecting unsupported figures and escalating when the model is unsure  
+
+**Example:** In the HDFC Bank FAQ Assistant, we validated the system with 36/36 promptfoo red‑team attacks and 86/86 live requests, and enforced 65 pytest tests in CI to guarantee these guardrails work reliably.",,
+17,Why did one epoch beat three epochs?,general,"One epoch beat three because the validation loss stopped improving after about 0.7 epochs, so extra epochs only over‑fit the data.  
+
+- Validation loss plateaued early, indicating the model had already captured the patterns.  
+- Continuing training increased the risk of memorizing noise, hurting generalisation.  
+- The early‑stopping behaviour was captured by the training script, so the best checkpoint was at ~0.7 epochs.  
+
+Example: In the HDFC FAQ Assistant, a single epoch produced a ROUGE‑L of 0.91 versus 0.86 after three epochs.",,
+18,How do you handle class imbalance in a classification problem?,genai,"1. I handle class imbalance by adjusting the model and evaluation to focus on the minority class.
+
+- Use class‑weighting or sampling techniques so the rare class influences training.
+- Choose metrics like average precision or recall instead of accuracy.
+- Remove any data leakage that could bias the model toward the majority class.
+- Validate with cross‑validation to ensure stable performance on the minority class.
+
+**Example:** In the Tata Steel Machine Failure Prediction project (136,429 records, only 1.57 % failures), I removed columns that leaked the outcome, trained a class‑weighted Random Forest, and evaluated using average precision because accuracy (98.4 % by always predicting “no failure”) was misleading.",,
+19,What is data leakage? Give an example.,genai,"1. Data leakage is when information that wouldn’t be available at prediction time is inadvertently used during model training, causing overly optimistic performance.
+
+- It introduces future or target‑related features into the training set.  
+- Models appear to perform well in validation but fail in real‑world use.  
+- Detecting and removing leaked columns is essential for trustworthy results.  
+
+**Example:** In my Tata Steel Machine Failure Prediction project, I removed columns that were recorded **after the failure** because they leaked the outcome. Without this step the model would have unrealistically high accuracy, but after cleaning the data the focus shifted to a more appropriate metric (average precision) for the highly imbalanced 1.57% failure rate.",,
+20,What is model drift and how do you monitor it?,genai,"1. Model drift is the gradual degradation of a model’s performance when the data it sees in production changes from the data it was trained on.  
+
+- It occurs because real‑world patterns evolve (e.g., new customer behavior, seasonal trends).  
+- Monitoring involves continuously tracking performance metrics (accuracy, precision, recall, etc.) on fresh data.  
+- Set up alerts when metrics fall below a threshold or when input data distributions shift (using statistical tests or visualizations).  
+- Retrain or fine‑tune the model when drift is detected to keep predictions reliable.  
+
+Example: *(no specific project details in my notes that directly illustrate model drift monitoring)*",,
+21,How does this interview assistant work?,general,"I built a web app that answers interview questions in real time by pulling information from my resume and project notes.
+
+- Uses FastAPI backend, React (Vite) frontend, runs on an 8 GB M2 Mac with one command.  
+- Speech or typed input is processed; 1.8 s silence ends a question.  
+- Text is chunked (900 chars, 150 overlap) and added to a local FAISS index.  
+- The top 3 matching note sections are retrieved, a prompt is built, and Groq’s free gpt‑oss‑120b streams the answer.  
+- Follow‑up memory keeps the last 3 Q&A pairs; phone access uses a free Cloudflare tunnel and PIN lock.
+
+**Example:** The app was used to answer a banking‑domain question about “HDFC FAQ assistant” by retrieving the relevant project note and generating a concise answer.",,
+22,Write a function to reverse a linked list.,dsa,"1. I reverse a singly linked list by iterating once and re‑linking each node’s `next` pointer to its predecessor.
+
+- Use three pointers: `prev`, `curr`, `next`.
+- Update `curr.next` to `prev` on each step.
+- O(n) time, O(1) extra space.
+- Handles empty list and single‑node list gracefully.
+
+```python
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+def reverseList(head: ListNode) -> ListNode:
+    prev = None
+    curr = head
+    while curr:
+        nxt = curr.next      # store next node
+        curr.next = prev     # reverse link
+        prev = curr          # move prev forward
+        curr = nxt           # move curr forward
+    return prev
+```
+
+**Complexity:** Time O(n), Space O(1).  
+**Edge cases:** `head` is `None` (returns `None`); single node returns itself.  
+**Dry run:** For list 1→2→3, after first iteration `prev=1`, `curr=2`; after second `prev=2→1`, `curr=3`; after third `prev=3→2→1`, `curr=None`.",,
+23,Find two numbers in an array that add up to a target.,dsa,"**Use a hash map to store seen numbers and check for the complement in O(n) time.**
+
+- Iterate once, storing each number’s index.
+- For each element, compute `target‑num`; if it exists in the map, return the pair of indices.
+- Handles empty arrays, duplicates, and negative numbers gracefully.
+- Runs in linear time with constant‑extra space (aside from the map).
+
+```python
+def two_sum(nums, target):
+    """"""
+    Returns indices of the two numbers that add up to target.
+    If no such pair exists, returns an empty list.
+    """"""
+    seen = {}                     # value -> index
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []
+```
+
+- **Time:** O(n) – one pass through the list.  
+- **Space:** O(n) – hash map storing at most n entries.
+
+**Dry run:**  
+`nums = [2, 7, 11, 15], target = 9` → complement of 2 is 7 (not seen), store 2; next 7 → complement 2 is in map → return `[0, 1]`.",,
+24,Check whether a string is a palindrome.,dsa,"**Answer:** Use a two‑pointer scan comparing characters from both ends; it runs in O(n) time and O(1) extra space.
+
+- Set left = 0, right = len(s)‑1.
+- While left < right, if s[left] ≠ s[right] return False.
+- Increment left, decrement right; if loop finishes return True.
+- Handles empty strings and single‑character strings as palindromes.
+
+```python
+def is_palindrome(s: str) -> bool:
+    """"""Return True if s is a palindrome, ignoring case.""""""
+    left, right = 0, len(s) - 1
+    while left < right:
+        if s[left].lower() != s[right].lower():
+            return False
+        left += 1
+        right -= 1
+    return True
+```
+
+**Complexity:** Time O(n), Space O(1).
+
+**Edge cases:** Empty string → True; single character → True; mixed case handled by lowercasing.  
+
+**Dry run:** For `""Madam""`: compare ‘m’ vs ‘m’ (ok), then ‘a’ vs ‘a’ (ok), left meets right → return True.",,
+25,Find the length of the longest substring without repeating characters.,general,"The longest substring without repeating characters is found by sliding a window over the string, expanding until a repeat is seen, then moving the start forward until the repeat is removed.
+
+- Use two pointers (start, end) to define the window.  
+- Keep a hash set (or map) of characters in the current window.  
+- When `s[end]` is not in the set, add it and update max length.  
+- If `s[end]` is already in the set, remove `s[start]` from the set and increment `start` until the duplicate is gone.  
+- Continue until `end` reaches the string’s end.  
+
+This algorithm runs in O(n) time with O(min(n, alphabet)) space.",,
+26,What is the time complexity of binary search and why?,dsa,"1. Binary search runs in **O(log n)** time because it repeatedly halves the search interval.  
+
+- At each step it discards half of the remaining elements.  
+- The number of halving steps needed to reduce n items to 1 is log₂ n.  
+- Each step does only constant‑time work (comparison and index calculation).  
+
+**Complexity:** O(log n) time, O(1) extra space.  
+
+**Edge cases handled:** empty array (returns not found), single‑element array, duplicates (returns any matching index).",,
+27,Write a SQL query to find the second highest salary.,sql,"1. Use a subquery to select the maximum salary that is less than the overall maximum.  
+
+- `SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);`  
+- The inner query finds the highest salary; the outer query returns the highest salary below that value, i.e., the second highest.  
+- Works for both MySQL and PostgreSQL.  
+- Common mistake: forgetting to handle ties—if multiple employees share the top salary, this query still returns the correct second‑highest distinct salary.  ",,
+28,What is the difference between WHERE and HAVING?,sql,"**WHERE filters rows before aggregation; HAVING filters groups after aggregation.**
+
+- **WHERE** applies to individual rows in the source tables.  
+- **HAVING** works on the results of GROUP BY, evaluating aggregate functions.  
+- Use **WHERE** for conditions on raw columns; use **HAVING** for conditions on SUM, COUNT, AVG, etc.  
+- Both can appear in the same query, but **WHERE** runs first, then **GROUP BY**, then **HAVING**.",,
+29,Explain the difference between INNER JOIN and LEFT JOIN.,sql,"**INNER JOIN returns only rows with matching keys in both tables; LEFT JOIN returns all rows from the left table and fills missing matches with NULL.**
+
+- Query selects employee names and their department names using an **INNER JOIN** to show only employees assigned to a department.  
+- Same query with a **LEFT JOIN** shows all employees, putting NULL for those without a department.  
+- Uses `employees.id = departments.emp_id` as the join condition.  
+- Demonstrates handling of unmatched rows.
+
+```sql
+-- INNER JOIN example
+SELECT e.name AS employee_name, d.name AS department_name
+FROM employees e
+INNER JOIN departments d
+  ON e.id = d.emp_id;
+
+-- LEFT JOIN example
+SELECT e.name AS employee_name, d.name AS department_name
+FROM employees e
+LEFT JOIN departments d
+  ON e.id = d.emp_id;
+```
+
+The query joins two tables on a key; the INNER version filters out non‑matches, while the LEFT version keeps all left‑table rows and inserts NULL for missing right‑table values.  
+**Common mistake:** forgetting to account for NULL values from the right table in a LEFT JOIN, which can cause unexpected results in `WHERE` clauses or aggregations.",,
+30,Use a window function to rank employees by salary within each department.,sql,"1. Rank employees by salary within each department using a window function.  
+
+- **SELECT** employee_id, department_id, salary,  
+- **RANK() OVER (PARTITION BY department_id ORDER BY salary DESC)** as dept_salary_rank  
+- **FROM** employees;  
+
+```sql
+SELECT
+    employee_id,
+    department_id,
+    salary,
+    RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS dept_salary_rank
+FROM employees;
+```
+
+The query partitions rows by department, orders each partition by salary descending, and assigns a rank that restarts for each department.  
+
+Common mistake: forgetting to handle ties correctly (RANK vs DENSE_RANK) or not accounting for NULL salaries, which can affect ranking order.",,

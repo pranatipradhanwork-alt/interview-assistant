@@ -1,0 +1,35 @@
+[
+  {"id": 1,  "type": "hr",    "question": "Tell me about yourself.", "source": "resume > Profile", "must": ["MCA", "HDFC", "Tata Steel"]},
+  {"id": 2,  "type": "hr",    "question": "What are your strengths?", "source": "hr_stories > Strengths", "must": ["62%", "82%"]},
+  {"id": 3,  "type": "hr",    "question": "What is your biggest weakness?", "source": "hr_stories > Weakness", "must": ["nervous"]},
+  {"id": 4,  "type": "hr",    "question": "Tell me about a time you worked in a team.", "source": "hr_stories > Teamwork", "must": ["0.51", "0.91"]},
+  {"id": 5,  "type": "hr",    "question": "Tell me about a time you made a mistake or failed.", "source": "hr_stories > Failure", "must": ["abc", "31,297"]},
+  {"id": 6,  "type": "hr",    "question": "Where do you see yourself in five years?", "source": "hr_stories > Career goal", "must": ["GenAI"]},
+  {"id": 7,  "type": "hr",    "question": "Why should we hire you?", "source": "hr_stories > Why should we hire you", "must": ["36"]},
+  {"id": 8,  "type": "hr",    "question": "How do you handle pressure and conflict?", "source": "hr_stories > Teamwork", "must": ["Qwen"]},
+
+  {"id": 9,  "type": "genai", "question": "What is LoRA and why did you use it?", "source": "project_hdfc > Fine-tuning", "must": ["adapter", "Llama 3.2 1B"]},
+  {"id": 10, "type": "genai", "question": "What is the difference between LoRA and QLoRA?", "source": "project_hdfc > Fine-tuning", "must": ["4-bit"]},
+  {"id": 11, "type": "genai", "question": "Explain RAG in simple words.", "source": "project_hdfc > RAG-aware", "must": ["retriev"]},
+  {"id": 12, "type": "genai", "question": "What was RAG-aware training in your HDFC project?", "source": "project_hdfc > RAG-aware", "must": ["0.51", "0.91"]},
+  {"id": 13, "type": "genai", "question": "Why did you not use a vector database in the HDFC project?", "source": "project_hdfc > Retrieval", "must": ["1,405"]},
+  {"id": 14, "type": "genai", "question": "How do you stop an LLM from hallucinating?", "source": "project_hdfc > Guardrails", "must": ["0.70"]},
+  {"id": 15, "type": "genai", "question": "How did you evaluate your fine-tuned model?", "source": "project_hdfc > Evaluation", "must": ["62%", "82%"]},
+  {"id": 16, "type": "genai", "question": "What guardrails did you add to the HDFC assistant?", "source": "project_hdfc > Guardrails", "must": ["PII", "36/36"]},
+  {"id": 17, "type": "genai", "question": "Why did one epoch beat three epochs?", "source": "project_hdfc > Fine-tuning", "must": ["0.91", "0.86"]},
+  {"id": 18, "type": "genai", "question": "How do you handle class imbalance in a classification problem?", "source": "project_tata_steel > Handling imbalance", "must": ["1.57%", "average precision"]},
+  {"id": 19, "type": "genai", "question": "What is data leakage? Give an example.", "source": "project_voyage > Flight price", "must": ["1.000"]},
+  {"id": 20, "type": "genai", "question": "What is model drift and how do you monitor it?", "source": "project_voyage > MLOps", "must": ["PSI"]},
+  {"id": 21, "type": "genai", "question": "How does this interview assistant work?", "source": "project_interview_assistant > How it works", "must": ["FAISS"]},
+
+  {"id": 22, "type": "dsa",   "question": "Write a function to reverse a linked list.", "source": "", "must": ["def ", "O(n)"]},
+  {"id": 23, "type": "dsa",   "question": "Find two numbers in an array that add up to a target.", "source": "", "must": ["def ", "O(n)"]},
+  {"id": 24, "type": "dsa",   "question": "Check whether a string is a palindrome.", "source": "", "must": ["def "]},
+  {"id": 25, "type": "dsa",   "question": "Find the length of the longest substring without repeating characters.", "source": "", "must": ["def ", "O(n)"]},
+  {"id": 26, "type": "dsa",   "question": "What is the time complexity of binary search and why?", "source": "", "must": ["O(log n)"]},
+
+  {"id": 27, "type": "sql",   "question": "Write a SQL query to find the second highest salary.", "source": "", "must": ["SELECT"]},
+  {"id": 28, "type": "sql",   "question": "What is the difference between WHERE and HAVING?", "source": "", "must": ["GROUP BY"]},
+  {"id": 29, "type": "sql",   "question": "Explain the difference between INNER JOIN and LEFT JOIN.", "source": "", "must": ["NULL"]},
+  {"id": 30, "type": "sql",   "question": "Use a window function to rank employees by salary within each department.", "source": "", "must": ["PARTITION BY"]}
+]

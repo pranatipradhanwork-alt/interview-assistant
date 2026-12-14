@@ -111,6 +111,19 @@ def build_index() -> int:
     return len(chunks)
 
 
+
+HEADING_BONUS = 0.03  # per shared word; cosine scores here are about 0.5 to 0.8
+STOP = set("a an the and or of to in on for with is are was were be been do does did you your i me my "
+           "we our it this that what how why when where which who tell about time give example".split())
+
+
+def content_words(text: str) -> set[str]:
+    """Lower-case words minus filler words, with a plural 's' removed (teams -> team)."""
+    import re
+    return {w[:-1] if w.endswith("s") and len(w) > 3 else w
+            for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP}
+
+
 class Retriever:
     def __init__(self):
         self.index = faiss.read_index(str(INDEX_DIR / "notes.faiss"))
@@ -120,12 +133,21 @@ class Retriever:
         self.profile = next((c for c in self.chunks if c["source"].startswith("resume > Profile")), None)
 
     def search(self, question: str, k: int = 3) -> list[dict]:
-        scores, ids = self.index.search(embed([question], is_query=True), k)
-        found = [
-            {**self.chunks[i], "score": round(float(s), 3)}
-            for s, i in zip(scores[0], ids[0])
-            if i != -1
-        ]
+        # Step 1: the 8 closest sections by meaning (FAISS).
+        scores, ids = self.index.search(embed([question], is_query=True), max(k, 8))
+        # Step 2 (re-ranking): a small bonus for every question word that also
+        # appears in the section's heading. The small embedding model alone
+        # mixed up "Tell me about a time you worked in a team" with
+        # "Tell me about yourself"; the word "team" in the heading settles it.
+        words = content_words(question)
+        ranked = sorted(
+            (
+                (float(s) + HEADING_BONUS * len(words & content_words(self.chunks[i]["source"])), i, float(s))
+                for s, i in zip(scores[0], ids[0]) if i != -1
+            ),
+            reverse=True,
+        )[:k]
+        found = [{**self.chunks[i], "score": round(s, 3)} for _, i, s in ranked]
         if self.profile and all(c["source"] != self.profile["source"] for c in found):
             found.insert(0, {**self.profile, "score": None})
         return found

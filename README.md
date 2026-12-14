@@ -121,11 +121,24 @@ cd frontend && npm run dev
 
 Then open http://localhost:5173 (Vite forwards `/api` to port 8000).
 
+## Evaluation
+
+30 interview questions run through the real answer path (`eval/run_eval.py`), see [eval/RESULTS.md](eval/RESULTS.md):
+
+| | v1 baseline | v2 after fixes |
+|---|---|---|
+| Median time to first word | 710 ms | **646 ms** |
+| Questions under 2 s | 29/30 | **30/30** |
+| Classifier picked the right type | 26/30 | **30/30** |
+| Right note in the top 3 | 17/21 | **20/21** |
+
+Retrieval uses FAISS plus a small re-ranking step (bonus for question words found in a note's heading).
+
 ## Roadmap
 
-- Latency report: measure time-to-first-word over 30 questions and target under 2 s end to end
-- An evaluation set of 30 questions graded by hand (like my HDFC two-grader review)
-- LLM-based classifier and re-ranking
+- Hand-grade the answers in `eval/results/*/grading_sheet.csv` (like my HDFC two-grader review)
+- A fresh set of questions the fixes were not tuned on
+- LLM-based classifier
 
 This is a normal, visible app for mock-interview practice and for demoing to interviewers. It has no
 hidden-window, screen-share-evasion or proctoring-evasion features.

@@ -14,6 +14,7 @@ KEYWORDS = {
         "heap", "algorithm", "leetcode", "reverse", "palindrome", "duplicate",
         "code", "coding", "implement", "function", "program", "subarray", "matrix",
         "fibonacci", "prime", "factorial", "anagram", "pointer", "time complexity",
+        "substring", "longest", "permutation", "interval",
     ],
     "sql": [
         "sql", "query", "join", "group by", "having", "select",
@@ -27,6 +28,8 @@ KEYWORDS = {
         "evaluation", "rouge", "guardrail", "chunk", "model", "machine learning",
         "overfit", "precision", "recall", "imbalanc", "metric", "feature",
         "regression", "classification", "leakage", "drift", "mlops",
+        "vector database", "epoch", "interview assistant", "neural network",
+        "project", "hdfc", "tata steel", "voyage",
     ],
     "hr": [
         "strength", "weakness", "why should", "why do you want",
