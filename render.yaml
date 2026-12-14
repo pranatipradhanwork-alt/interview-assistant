@@ -1,0 +1,16 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Render asks for the values marked sync: false.
+services:
+  - type: web
+    name: interview-assistant
+    runtime: docker
+    plan: free
+    region: singapore          # closest free region to India
+    dockerfilePath: ./Dockerfile
+    branch: main
+    autoDeploy: true           # every push to main redeploys
+    healthCheckPath: /api/health
+    envVars:
+      - key: GROQ_API_KEY      # free key from console.groq.com/keys (same as in .env)
+        sync: false
+      - key: APP_PIN           # the app refuses to answer without it; 6+ digits recommended
+        sync: false

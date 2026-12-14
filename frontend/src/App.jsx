@@ -65,7 +65,10 @@ function PinScreen({ onOk }) {
   async function submit(e) {
     e.preventDefault();
     const res = await fetch("/api/check", { headers: { "X-App-Pin": pin } });
-    if (res.ok) { store.set("pin", pin); onOk(pin); } else setError("Wrong PIN");
+    if (res.ok) { store.set("pin", pin); onOk(pin); return; }
+    if (res.status === 401) return setError("Wrong PIN");
+    const body = await res.json().catch(() => ({}));
+    setError(body.detail || "Server problem, try again");
   }
   return (
     <main className="center">

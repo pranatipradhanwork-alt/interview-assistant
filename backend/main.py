@@ -10,10 +10,11 @@ import json
 import os
 import re
 import secrets
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -32,19 +33,48 @@ MAX_UPLOAD_MB = 5
 
 
 # ---------- PIN lock ----------
-def check_pin(x_app_pin: str = Header(default="")):
-    """If APP_PIN is set in .env, every /api call must send the same PIN.
+# Hosted on the internet (Render sets HOSTED=1), a short PIN could be guessed by
+# trying all 10,000 four-digit numbers. So: after MAX_FAILS wrong PINs from one
+# address, that address is blocked for LOCK_SECONDS. Kept in memory (one server).
+# A visitor can fake the X-Forwarded-For address, so there is also an overall cap:
+# after MAX_FAILS_ALL wrong PINs from anyone, the lock closes for everybody for a
+# while. With a 6-digit PIN that makes guessing take years, not hours.
+MAX_FAILS, MAX_FAILS_ALL, LOCK_SECONDS = 5, 30, 15 * 60
+_fails: dict[str, list[float]] = {}
+_all_fails: list[float] = []
+
+
+def client_ip(request: Request) -> str:
+    # Behind Render's proxy the real visitor is the first address in X-Forwarded-For.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+def check_pin(request: Request, x_app_pin: str = Header(default="")):
+    """If APP_PIN is set, every /api call must send the same PIN.
     compare_digest compares in constant time, so the PIN cannot be guessed
     by measuring how fast the server says no."""
     pin = os.getenv("APP_PIN", "").strip()
-    if pin and not secrets.compare_digest(x_app_pin.strip(), pin):
+    if not pin:
+        if os.getenv("HOSTED"):  # never run open on the internet: it would spend my Groq quota
+            raise HTTPException(503, "APP_PIN is not set on the server")
+        return
+    ip, now = client_ip(request), time.time()
+    recent = [t for t in _fails.get(ip, []) if now - t < LOCK_SECONDS]
+    _all_fails[:] = [t for t in _all_fails if now - t < LOCK_SECONDS]
+    if len(recent) >= MAX_FAILS or len(_all_fails) >= MAX_FAILS_ALL:
+        raise HTTPException(429, "Too many wrong PINs. Try again in 15 minutes.")
+    if not secrets.compare_digest(x_app_pin.strip(), pin):
+        _fails[ip] = recent + [now]
+        _all_fails.append(now)
         raise HTTPException(401, "Wrong or missing PIN")
+    _fails.pop(ip, None)
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok", "chunks": len(retriever.chunks),
-            "pin_required": bool(os.getenv("APP_PIN", "").strip())}
+            "pin_required": bool(os.getenv("APP_PIN", "").strip() or os.getenv("HOSTED"))}
 
 
 @app.get("/api/check", dependencies=[Depends(check_pin)])

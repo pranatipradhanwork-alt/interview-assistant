@@ -34,6 +34,17 @@ new each run and stops working when you press Ctrl+C. A fresh link can take abou
 
 Needs: Python 3.11+, Node 18+, and `cloudflared` for phone mode (`brew install cloudflared`).
 
+### Hosted on Render (always-on link)
+
+The repo has a `Dockerfile` and a `render.yaml`. On Render: **New -> Blueprint**, pick this repo, then paste
+`GROQ_API_KEY` and `APP_PIN` when asked. The image builds the React page, downloads the embedding model and
+builds the FAISS index at build time, so the first visitor does not wait.
+
+On a hosted server the app refuses every request until `APP_PIN` is set (it would otherwise spend the Groq
+quota of whoever deployed it). Wrong PINs are limited: 5 per address and 30 in total per 15 minutes, so use a
+PIN of 6 or more digits. The free plan sleeps after 15 idle minutes; the first visit after that takes about a
+minute. Uploaded files are lost when the server restarts.
+
 ## Features
 
 | Feature | How |
@@ -91,7 +102,7 @@ Needs: Python 3.11+, Node 18+, and `cloudflared` for phone mode (`brew install c
 
 - The LLM can still be wrong; the app shows which notes it used so answers can be checked.
 - Free Groq limits apply (requests per minute/day); the app shows a friendly message when hit.
-- Phone mode needs the Mac to stay awake and online.
+- Phone mode needs the Mac to stay awake and online (or use the Render link).
 
 ## Personalise it
 
