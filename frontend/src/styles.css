@@ -26,6 +26,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+#root { height: 100dvh; } /* phone browsers: do not hide the bottom bar under Safari's toolbar */
 body {
   margin: 0;
   background: var(--bg);
@@ -106,7 +107,9 @@ details { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
   display: inline-flex; align-self: flex-start; padding: 10px 16px; border-radius: 12px;
   background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
 }
-.upload input { display: none; }
+.upload input { position: absolute; opacity: 0; width: 1px; height: 1px; } /* hidden but still reachable by keyboard */
+.upload { position: relative; }
+.upload:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
 .status { font-size: 0.9rem; }
 .filelist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .filelist li {
@@ -146,3 +149,21 @@ details { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
 .results td.win { font-weight: 700; color: #2b8a3e; }
 @media (prefers-color-scheme: dark) { .results td.win { color: #69db7c; } }
 nav { flex-wrap: wrap; }
+
+/* ---------- accessibility ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.live:empty { display: none; }
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }
+
+/* Phones: every tap target at least 44 px high (Apple and WCAG guidance). */
+@media (pointer: coarse) {
+  nav button { min-height: 44px; padding: 8px 14px; }
+  .options { gap: 2px 16px; }
+  .options label { min-height: 40px; }
+  .link { min-height: 44px; padding: 0 6px; }
+  .chip { min-height: 44px; }
+  .upload { min-height: 48px; align-items: center; }
+  details summary { padding: 10px 0; }
+}

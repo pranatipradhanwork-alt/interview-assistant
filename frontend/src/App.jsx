@@ -27,11 +27,11 @@ function Rich({ text }) {
   return text.split("```").map((part, i) =>
     i % 2 === 1 ? (
       <pre key={i} className="code">{part.replace(/^\w*\n/, "")}</pre>
-    ) : (
+    ) : part.trim() ? (
       <p key={i} className="prose">
-        {part.split("**").map((bit, j) => (j % 2 ? <b key={j}>{bit}</b> : bit))}
+        {part.trim().split("**").map((bit, j) => (j % 2 ? <b key={j}>{bit}</b> : bit))}
       </p>
-    )
+    ) : null
   );
 }
 
@@ -41,11 +41,11 @@ function AnswerCard({ item, live }) {
     try { await navigator.clipboard.writeText(item.a); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { /* ignore */ }
   }
   return (
-    <section className="card">
+    <section className="card" aria-busy={live ? "true" : undefined}>
       <div className="meta">
         {item.kind && <span className={`tag ${item.kind}`}>{item.kind.toUpperCase()}</span>}
         {item.ms != null && <span className="muted">first words in {item.ms} ms</span>}
-        {!live && item.a && <button className="link" onClick={copy}>{copied ? "Copied" : "Copy"}</button>}
+        {!live && item.a && <button className="link" onClick={copy} aria-label="Copy this answer">{copied ? "Copied" : "Copy"}</button>}
       </div>
       <p className="question">{item.q}</p>
       {item.a ? <Rich text={item.a} /> : <p className="muted">Thinking…</p>}
@@ -121,10 +121,10 @@ function FilesTab({ api }) {
         Answers will use them. Your built-in notes in <code>data/</code> are always included.
       </p>
       <label className="upload">
-        <input type="file" accept=".pdf,.md,.txt" onChange={upload} />
+        <input type="file" accept=".pdf,.md,.txt" onChange={upload} aria-label="Add a file" />
         + Add a file
       </label>
-      {status && <p className="status">{status}</p>}
+      <p className="status" role="status">{status}</p>
       <ul className="filelist">
         {files.length === 0 && <li className="muted">No uploaded files yet.</li>}
         {files.map((f) => (
@@ -239,13 +239,14 @@ export default function App() {
     <div className="app">
       <header className="top">
         <h1>Interview Assistant</h1>
-        <nav>
-          <button className={tab === "ask" ? "on" : ""} onClick={() => setTab("ask")}>Ask</button>
-          <button className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>My files</button>
-          <button className={tab === "test" ? "on" : ""} onClick={() => setTab("test")}>Voice test</button>
+        <nav aria-label="Sections">
+          <button className={tab === "ask" ? "on" : ""} aria-current={tab === "ask" ? "page" : undefined} onClick={() => setTab("ask")}>Ask</button>
+          <button className={tab === "files" ? "on" : ""} aria-current={tab === "files" ? "page" : undefined} onClick={() => setTab("files")}>My files</button>
+          <button className={tab === "test" ? "on" : ""} aria-current={tab === "test" ? "page" : undefined} onClick={() => setTab("test")}>Voice test</button>
         </nav>
       </header>
 
+      <p className="sr-only" aria-live="polite">{!busy && history[0]?.a ? `Answer ready: ${history[0].q}` : ""}</p>
       <main className="content">
         {tab === "test" ? (
           <VoiceTest api={api} />
@@ -253,7 +254,7 @@ export default function App() {
           <FilesTab api={api} />
         ) : (
           <>
-            {error && <div className="error">{error}</div>}
+            {error && <div className="error" role="alert">{error}</div>}
             {current && <AnswerCard item={current} live />}
             {!current && history.length === 0 && (
               <div className="welcome">
@@ -283,7 +284,7 @@ export default function App() {
             <label title="Groq Whisper: more accurate, words appear after you stop">
               <input type="checkbox" checked={whisper} disabled={voice.listening} onChange={(e) => setWhisper(e.target.checked)} /> Whisper voice
             </label>
-            {voice.listening && <span className="live">● {voice.mode === "browser" ? "Listening" : "Recording"}</span>}
+            <span className="live" role="status">{voice.listening ? `● ${voice.mode === "browser" ? "Listening" : "Recording"}` : ""}</span>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); ask(); }}>
             <button type="button" className={`mic ${voice.listening ? "on" : ""}`}
@@ -293,7 +294,7 @@ export default function App() {
                     title={voice.supported ? "" : "This browser cannot record audio"}>
               {voice.listening ? "■" : "🎤"}
             </button>
-            <textarea value={question} rows={2}
+            <textarea value={question} rows={2} aria-label="Interview question"
                       onChange={(e) => setQuestion(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
                       placeholder="Ask an interview question…" />
