@@ -1,0 +1,120 @@
+# Interview Assistant
+
+Speak or type an interview question and get a short, interview-style answer that streams in live,
+personalised from my own resume, project notes and any files I upload (RAG). Answers adapt to the question
+type: coding/DSA (working code + Big-O + edge cases), SQL, GenAI/ML, HR (STAR stories).
+Works on a phone, laptop or desktop browser.
+
+Built only with free tools; the server runs on an 8 GB M2 MacBook Air.
+
+## Run it (one command)
+
+```bash
+./run.sh
+```
+
+First run: it creates `.env`, installs Python and Node packages, builds the page, indexes `data/`, starts the
+server and opens http://127.0.0.1:8000. Later runs start in a few seconds.
+
+**One-time setup:** open `.env` and fill in:
+- `GROQ_API_KEY=`: a free key from https://console.groq.com/keys
+- `APP_PIN=`: any PIN of at least 4 digits (locks the app)
+
+The key stays on your Mac (`.env` is in `.gitignore`).
+
+### On your phone
+
+```bash
+./run.sh --phone
+```
+
+This also starts a free Cloudflare tunnel and prints an https link plus a QR code. Scan it with the phone camera
+and enter your PIN. (Phones only allow the microphone on https pages, which is why a tunnel is used. The link is
+new each run and stops working when you press Ctrl+C. A fresh link can take about a minute to come online.)
+
+Needs: Python 3.11+, Node 18+, and `cloudflared` for phone mode (`brew install cloudflared`).
+
+## Features
+
+| Feature | How |
+|---|---|
+| Voice questions | Browser speech recognition shows words live; 1.8 s of silence = question finished, auto-sent. Browsers without it (Firefox) record audio → Groq Whisper. |
+| Personal answers (RAG) | Top-3 note chunks from FAISS + my profile go into every prompt; the prompt forbids inventing numbers or projects. |
+| Upload your files | "My files" tab: PDF / Markdown / text up to 5 MB, chunked and indexed immediately. |
+| Accuracy where it matters | All interview questions → gpt-oss-120b (fewer mistakes, no invented numbers); small talk → gpt-oss-20b. Temperature 0.2, short thinking (`reasoning_effort=low`). |
+| Follow-ups | Last 3 Q&As are sent along, so "can you optimise it?" works. Toggle off for a new topic. |
+| History | Past answers stay on the device (browser storage), with copy and clear. |
+| Stop | Cancel an answer mid-stream. |
+| PIN lock | Every API call needs the PIN when `APP_PIN` is set (constant-time check). Phone mode refuses to start without one. |
+
+## Architecture
+
+```
+ Browser (React, phone or laptop)            FastAPI backend (Python, on the Mac)
+ ┌──────────────────────┐                 ┌───────────────────────────────────────────────┐
+ │ 🎤 speech → text      │ POST /api/answer│ 1. classify.py  keyword rules → dsa/sql/genai/hr│
+ │ (or audio →  ─────────┼──► /transcribe  │ 2. rag.py       embed question (bge-small, local)│
+ │  Groq Whisper)        │                 │                 FAISS → top-3 chunks + profile   │
+ │ question + last 3 Q&A ├────────────────►│ 3. prompts.py   rules + style for the type       │
+ │                       │◄─ streamed text │ 4. llm.py       Groq gpt-oss-120b, stream=True    │
+ │ answer card (live)    │  type, sources  │                                                   │
+ │ My files: upload      ├──► /api/files ─►│ save to data/uploads → re-chunk → rebuild index  │
+ └──────────────────────┘                 └───────────────────────────────────────────────┘
+        ▲  https (phone mode)                          ▲
+        └──── Cloudflare quick tunnel ─────────────────┘   every /api call checks X-App-Pin
+```
+
+| Part | File | What it does |
+|---|---|---|
+| Notes | `data/*.md`, `data/uploads/` | My resume, projects, HR stories, plus uploaded files. |
+| Indexing | `backend/ingest.py`, `rag.py` | `.md` notes split per `## heading`; uploads split into 900-character pieces with 150 overlap. Embedded with BAAI/bge-small-en-v1.5 (fastembed/ONNX on CPU) into a FAISS index. |
+| Retrieval | `rag.py` | Question embedded with bge's query prefix, top 3 by cosine similarity, profile always added. |
+| Question type | `classify.py` | Keyword hits per type; most hits wins, else "general". |
+| Prompt | `prompts.py` | One-line answer, 2-4 bullets, one example from my notes; per-type style. |
+| LLM + voice | `llm.py` | Groq chat (streamed) and Groq Whisper transcription; friendly errors for key / rate limits. |
+| API | `main.py` | `/api/answer` (streaming), `/api/transcribe`, `/api/files` (list / upload / delete), PIN check, serves the React build. |
+| Phone link | `run.sh --phone`, `backend/phone_link.py` | Starts `cloudflared`, prints the https link as a QR code. |
+| UI | `frontend/src/App.jsx`, `voice.js` | Mobile-first layout, mic, streaming, history, files tab, PIN screen. |
+
+### Design choices
+
+- **Groq over a local LLM:** a big model on 8 GB RAM would swap and be slow; Groq's free tier answers in well under a second.
+  Embeddings stay local because they are small and private.
+- **Model choice:** Groq dropped its Llama chat models in 2026. In tests the 20B model invented numbers in an HR answer, so every interview question uses gpt-oss-120b (first words in about 0.5-1 s).
+- **Browser speech first, Whisper fallback:** browser recognition is free and shows words live; Whisper covers browsers without it.
+- **Silence = end of question:** simple, explainable question-end detection (1.8 s).
+- **FAISS `IndexFlatIP` (exact search):** tens of chunks, so exact search is instant.
+- **Tunnel instead of hosting:** free, https, and the data never leaves my Mac except the prompt sent to Groq.
+- **Headers for metadata:** question type and sources arrive before the first word.
+
+## Limits (honest)
+
+- The LLM can still be wrong; the app shows which notes it used so answers can be checked.
+- Free Groq limits apply (requests per minute/day); the app shows a friendly message when hit.
+- Phone mode needs the Mac to stay awake and online.
+
+## Personalise it
+
+Add files in the **My files** tab, or edit `.md` files in `data/` (use `## ` headings; put interviewer-style words in
+the heading, e.g. `## Strengths (why should we hire you)`). Rewrite `data/hr_stories.md` in your own words.
+
+## Dev mode (hot reload)
+
+```bash
+.venv/bin/uvicorn main:app --app-dir backend --reload --port 8000
+```
+
+```bash
+cd frontend && npm run dev
+```
+
+Then open http://localhost:5173 (Vite forwards `/api` to port 8000).
+
+## Roadmap
+
+- Latency report: measure time-to-first-word over 30 questions and target under 2 s end to end
+- An evaluation set of 30 questions graded by hand (like my HDFC two-grader review)
+- LLM-based classifier and re-ranking
+
+This is a normal, visible app for mock-interview practice and for demoing to interviewers. It has no
+hidden-window, screen-share-evasion or proctoring-evasion features.

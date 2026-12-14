@@ -1,0 +1,10 @@
+faiss-cpu==1.16.0
+fastapi==0.165.0
+fastembed==0.9.1
+groq==1.7.0
+numpy==2.5.5
+pypdf==7.1.1
+python-dotenv==1.2.4
+python-multipart==0.0.34
+qrcode==8.2
+uvicorn[standard]==0.54.0
