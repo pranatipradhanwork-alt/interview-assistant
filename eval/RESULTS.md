@@ -38,3 +38,21 @@ a grading sheet for a person to fill in, in `results/<run>/`.
   would be a fairer test.
 - Latency is from one Mac on home internet; Groq's free tier adds a ~6 s wait when questions come faster than
   about one every 10-20 s.
+
+## v3 to v5 (15 Dec)
+
+| | v3 gpt-oss-120b | v4 Qwen3.8 27B | v5 final |
+|---|---|---|---|
+| Median time to first word | 734 ms | 376 ms | **373 ms** |
+| Slowest first word | 1609 ms | 1386 ms | **839 ms** |
+| Right note in the top 3 | 21/21 | 21/21 | **21/21** |
+| Expected key facts | 25/30 | 28/30 | **27/30** |
+| Numbers not in my notes | 0 | 0 | **0** |
+
+- **v3:** my own 14 HR answers + heading re-ranking: retrieval 21/21.
+- **Speed:** reusing one Groq connection and warming up at start-up changed nothing measurable (median
+  749 vs 729 ms). The real wait was gpt-oss "thinking" before its first word. Qwen3.8 27B can skip thinking
+  (`reasoning_effort="none"`): half the wait, and no loss in facts, so it became the default (v4).
+- **v5:** a live test showed Qwen saying "I built an HDFC FAQ assistant" (it was a two-person project). A
+  specific who-did-what rule at the end of the prompt fixed it: 0 such claims in v5 and in 4 live questions.
+- Invented numbers were checked by a script: every number in the HR and GenAI answers must appear in my notes.

@@ -157,13 +157,15 @@ Then open http://localhost:5173 (Vite forwards `/api` to port 8000).
 
 Then with my own HR answers (v3, gpt-oss-120b) and after switching to Qwen with thinking off (v4):
 
-| | v3 gpt-oss-120b | v4 Qwen3.8 27B |
-|---|---|---|
-| Median time to first word | 734 ms | **376 ms** |
-| Full answer | 1104 ms | **692 ms** |
-| Right note in the top 3 | 21/21 | **21/21** |
-| Answer contains the expected key facts | 25/30 | **28/30** |
-| Numbers not found in my notes (invented) | 0 | **0** |
+| | v3 gpt-oss-120b | v4 Qwen3.8 27B | v5 final (+ team-credit rule) |
+|---|---|---|---|
+| Median time to first word | 734 ms | 376 ms | **373 ms** |
+| Slowest first word | 1609 ms | 1386 ms | **839 ms** |
+| Full answer (median) | 1104 ms | 692 ms | **680 ms** |
+| Right note in the top 3 | 21/21 | 21/21 | **21/21** |
+| Answer contains the expected key facts | 25/30 | 28/30 | **27/30** |
+| Numbers not found in my notes (invented) | 0 | 0 | **0** |
+| "I built the HDFC assistant" (it was a team of two) | - | yes, in a live test | **0** |
 
 Retrieval uses FAISS plus a small re-ranking step (bonus for question words found in a note's heading).
 Speed: one Groq client is reused for every question (a new one opens a new secure connection each time), and
