@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useVoice } from "./voice.js";
 import VoiceTest from "./VoiceTest.jsx";
 import { ProjectPicker, ProjectsTab, loadProjects, revOf, sendProject } from "./Projects.jsx";
+import Rich from "./Rich.jsx";
+import { SavedTab, loadSaved, newItemId, storeSaved } from "./Saved.jsx";
 
 const EXAMPLES = [
   "Tell me about yourself",
@@ -23,22 +25,7 @@ const store = {
   },
 };
 
-// Turn **bold** into <b> and ``` blocks into code boxes.
-function Rich({ text }) {
-  return text.split("```").map((part, i) =>
-    i % 2 === 1 ? (
-      <pre key={i} className="code">{part.replace(/^\w*\n/, "")}</pre>
-    ) : part.trim() ? (
-      <p key={i} className="prose">
-        {part.trim()
-          .replace(/^\s*[*-]\s+/gm, "• ")  // markdown bullets ("*   text") -> a real bullet
-          .split("**").map((bit, j) => (j % 2 ? <b key={j}>{bit}</b> : bit))}
-      </p>
-    ) : null
-  );
-}
-
-function AnswerCard({ item, live }) {
+function AnswerCard({ item, live, saved, onSave }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try { await navigator.clipboard.writeText(item.a); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { /* ignore */ }
@@ -49,6 +36,11 @@ function AnswerCard({ item, live }) {
         {item.kind && <span className={`tag ${item.kind}`}>{item.kind.toUpperCase()}</span>}
         {item.ms != null && <span className="muted">first words in {item.ms} ms</span>}
         {!live && item.a && <button className="link" onClick={copy} aria-label="Copy this answer">{copied ? "Copied" : "Copy"}</button>}
+        {!live && item.a && onSave && (
+          <button className="link" onClick={() => onSave(item)} disabled={saved} aria-label={saved ? "Saved" : "Save this answer"}>
+            {saved ? "★ Saved" : "☆ Save"}
+          </button>
+        )}
       </div>
       <p className="question">{item.q}</p>
       {item.a ? <Rich text={item.a} /> : <p className="muted">Thinking…</p>}
@@ -153,6 +145,7 @@ export default function App() {
   const [whisper, setWhisper] = useState(() => store.get("whisper", false));
   const [error, setError] = useState("");
   const [projectList, setProjectList] = useState(loadProjects);
+  const [savedItems, setSavedItems] = useState(loadSaved);
   const [activeId, setActiveId] = useState(() => store.get("activeProject", null));
   const abortRef = useRef(null);
   const activeProject = projectList.find((p) => p.id === activeId) || null;
@@ -250,6 +243,15 @@ export default function App() {
 
   function stop() { abortRef.current?.abort(); }
 
+  // ☆ Save on an answer: keep it in the Saved tab, under the project it was asked in.
+  function saveAnswer(item) {
+    const next = [{ id: newItemId(), kind: "answer", title: item.q, content: item.a, source: item.at,
+                    projectId: activeProject?.id || null, created: Date.now() }, ...savedItems];
+    if (!storeSaved(next)) return setError("This phone's storage is full. Delete or download some saved items.");
+    setSavedItems(next);
+  }
+  const savedSources = new Set(savedItems.map((x) => x.source).filter(Boolean));
+
   if (locked === null) return <main className="center"><p className="muted">Loading…</p></main>;
   if (locked) return <PinScreen onOk={(p) => { setPin(p); setLocked(false); }} />;
 
@@ -265,7 +267,8 @@ export default function App() {
         <nav aria-label="Sections">
           <button className={tab === "ask" ? "on" : ""} aria-current={tab === "ask" ? "page" : undefined} onClick={() => setTab("ask")}>Ask</button>
           <button className={tab === "files" ? "on" : ""} aria-current={tab === "files" ? "page" : undefined} onClick={() => setTab("files")}>Projects</button>
-          <button className={tab === "test" ? "on" : ""} aria-current={tab === "test" ? "page" : undefined} onClick={() => setTab("test")}>Voice test</button>
+          <button className={tab === "saved" ? "on" : ""} aria-current={tab === "saved" ? "page" : undefined} onClick={() => setTab("saved")}>Saved</button>
+          <button className={tab === "test" ? "on" : ""} aria-current={tab === "test" ? "page" : undefined} onClick={() => setTab("test")}>Voice</button>
         </nav>
       </header>
 
@@ -273,6 +276,9 @@ export default function App() {
       <main className="content">
         {tab === "test" ? (
           <VoiceTest api={api} />
+        ) : tab === "saved" ? (
+          <SavedTab api={api} items={savedItems} setItems={setSavedItems}
+                    projectList={projectList} activeProject={activeProject} />
         ) : tab === "files" ? (
           <ProjectsTab api={api} list={projectList} setList={setProjectList}
                        activeId={activeProject ? activeId : null} setActiveId={setActiveId}>
@@ -295,7 +301,7 @@ export default function App() {
                 </div>
               </div>
             )}
-            {history.map((item) => <AnswerCard key={item.at} item={item} />)}
+            {history.map((item) => <AnswerCard key={item.at} item={item} saved={savedSources.has(item.at)} onSave={saveAnswer} />)}
             {history.length > 0 && (
               <button className="link muted clear" onClick={() => { if (confirm("Clear all past answers?")) setHistory([]); }}>
                 Clear history

@@ -195,3 +195,24 @@ details.shared { margin-top: 8px; }
 details.shared summary { cursor: pointer; padding: 8px 0; }
 details.shared .files { margin-top: 8px; }
 @media (pointer: coarse) { .picker select { min-height: 40px; } }
+
+/* ---------- saved items and documents ---------- */
+.md .mdh { margin: 12px 0 4px; font-size: 1rem; }
+.md h4.mdh { font-size: 0.95rem; }
+.md .mdli { display: flex; gap: 8px; padding-left: 4px; }
+.md .mdli > span:first-child { color: var(--muted); }
+.prose.md { white-space: normal; }
+.small { font-size: 0.8rem; }
+.viewer .vtitle, .vtitle { margin: 6px 0 10px; font-size: 1.1rem; }
+.viewer .actions { margin-top: 14px; }
+.newdoc { border: none; }
+.doctypes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.filters { gap: 6px; }
+.chip.on { border: 2px solid var(--accent); font-weight: 600; }
+.savedlist li { padding: 0; }
+.saveditem {
+  width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; text-align: left;
+  background: none; border: none; color: var(--text); padding: 12px; min-height: 56px;
+}
+.saveditem .muted { grid-column: 2; }
+.stitle { font-weight: 600; overflow-wrap: anywhere; }

@@ -76,6 +76,8 @@ minute. Uploaded files are lost when the server restarts.
 | Personal answers (RAG) | Top-3 note chunks from FAISS + my profile go into every prompt; the prompt forbids inventing numbers or projects. |
 | Projects | One per interview: its own files (job description, company notes) and instructions; pick it from the top menu. Its top-2 chunks join the top-3 from my notes. |
 | Upload your files | Into a project, or "Files for every project": PDF / Markdown / text up to 5 MB, chunked and indexed immediately. |
+| Saved (like Claude artifacts) | ☆ Save any answer; **New document** writes a cheat sheet for the job, a cover letter, 10 likely questions or anything you ask, from your notes and the project's files. Open, edit, copy or download (.md); kept on the device, filed under the project. |
+| Never stuck on a limit | If the fast model hits Groq's free limit (Qwen: 100 requests a day), the same question goes to gpt-oss-120b automatically. |
 | Installable app | Web app manifest, icons and a service worker: Add to Home Screen on Android / iPhone, install on desktop. |
 | Fast and accurate | Qwen3.8 27B on Groq with thinking switched off: first words in ~0.4 s, 28/30 key facts, no invented numbers in the 30-question eval. Temperature 0.2, short thinking (`reasoning_effort=low`). |
 | Follow-ups | Last 3 Q&As are sent along, so "can you optimise it?" works. Toggle off for a new topic. |

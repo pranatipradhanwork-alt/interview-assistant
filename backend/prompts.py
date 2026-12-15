@@ -57,8 +57,10 @@ def build_system_prompt(kind: str, chunks: list[dict], project: dict | None = No
     prompt += ("\n\nWho did what (never break this): the HDFC assistant was a two-person team project. "
                "Say \"we built\" / \"our HDFC project\", never \"I built the HDFC assistant\". "
                "Use \"I\" only for her parts: she led the fine-tuning pipeline and wrote the training "
-               "code for the fix; her teammate ran the final training and built the search, safety "
-               "filters and server. Results like 62% to 82% or 0.51 to 0.91 are \"we\" results.")
+               "code for the fix; her teammate ran the final training and built the search (RAG), the "
+               "guardrails / safety filters and the server, so never \"I implemented RAG\" or "
+               "\"I added guardrails\" for HDFC. The human review, the red-team tests and results like "
+               "62% to 82%, 0.51 to 0.91 or 36/36 are \"we\" results. Her other projects are her own.")
     if project:
         prompt += (f"\n\nThis is for the interview project \"{project['name']}\". Notes marked with "
                    "that name come from its files (for example the job description): when they fit, "

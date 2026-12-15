@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from classify import classify
+import documents
 import projects
 from llm import stream_answer, transcribe, warm_up
 from prompts import build_system_prompt
@@ -191,6 +192,35 @@ async def extract_text(file: UploadFile = File(...)):
     if not text:
         raise HTTPException(400, "No text found (a scanned PDF has only pictures)")
     return {"name": name, "text": text}
+
+
+# ---------- Documents (like Claude artifacts) ----------
+class DocRequest(BaseModel):
+    kind: str = Field(pattern="^(cheatsheet|cover|questions|custom)$")
+    request: str = Field(default="", max_length=1000)
+    project: ProjectRef | None = None
+
+
+@app.post("/api/document", dependencies=[Depends(check_pin)])
+def make_document(d: DocRequest):
+    if d.kind == "custom" and len(d.request.strip()) < 5:
+        raise HTTPException(400, "Say what the document should be")
+    project = None
+    if d.project:
+        project = projects.get(d.project.id, d.project.rev)
+        if project is None:
+            raise HTTPException(409, "Project not loaded")
+    template = documents.TEMPLATES[d.kind]
+    query = f"{d.request} {template['search']}".strip()
+    chunks = retriever.search(query, k=6)
+    if project:
+        chunks = documents.project_context(project) + chunks
+    system, ask = documents.build(d.kind, d.request.strip(), chunks, project)
+    return StreamingResponse(
+        stream_answer(system, ask, "doc", max_tokens=2500),
+        media_type="text/plain; charset=utf-8",
+        headers={"X-Doc-Title": template["title"]},
+    )
 
 
 # ---------- Voice ----------

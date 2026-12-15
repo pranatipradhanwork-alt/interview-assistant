@@ -1,0 +1,4 @@
+GenAI Engineer - Acme Fintech (Bangalore)
+We are hiring a GenAI Engineer to build retrieval-augmented assistants for our banking clients.
+Requirements: Python, RAG with LangChain or LlamaIndex, vector databases (pgvector, FAISS), LLM evaluation, prompt engineering, FastAPI. Nice to have: fine-tuning with LoRA, guardrails for PII.
+You will own evaluation: building test sets and measuring hallucination before release.
