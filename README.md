@@ -7,6 +7,8 @@ Works on a phone, laptop or desktop browser.
 
 Built only with free tools; the server runs on an 8 GB M2 MacBook Air.
 
+**Live:** https://interview-assistant-4w1w.onrender.com (PIN-locked; free plan, so the first visit after 15 idle minutes takes about a minute)
+
 ## Run it (one command)
 
 ```bash
