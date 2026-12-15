@@ -54,6 +54,12 @@ def read_file(path: Path) -> str:
 
 def split_by_headings(path: Path, text: str) -> list[dict]:
     """My own notes: one chunk per '## ' section."""
+    return split_by_headings_text(path.stem, text)
+
+
+def split_by_headings_text(label: str, text: str) -> list[dict]:
+    """Same, for text that has a name but no file on disk (project files)."""
+    label = Path(label).stem
     chunks = []
     doc_title = text.splitlines()[0].lstrip("# ").strip()  # the "# ..." line
     for section in text.split("\n## ")[1:]:  # [0] is just the doc title
@@ -61,7 +67,7 @@ def split_by_headings(path: Path, text: str) -> list[dict]:
         if not body.strip():
             continue
         chunks.append({
-            "source": f"{path.stem} > {heading.strip()}",
+            "source": f"{label} > {heading.strip()}",
             # The doc title is added so "Summary" chunks know which project they are.
             "text": f"{doc_title} - {heading.strip()}\n{body.strip()}",
         })
@@ -72,12 +78,16 @@ def split_by_size(path: Path, text: str, size: int = 900, overlap: int = 150) ->
     """Uploaded files (PDF resume, notes) have no fixed headings, so we cut them
     into ~900-character pieces. The 150-character overlap means a sentence cut
     at the border still appears whole in one of the two pieces."""
+    return split_by_size_text(path.name, text, size, overlap)
+
+
+def split_by_size_text(name: str, text: str, size: int = 900, overlap: int = 150) -> list[dict]:
     text = " ".join(text.split())  # squash extra spaces and newlines
     chunks, start, n = [], 0, 1
     while start < len(text):
         piece = text[start:start + size]
         if len(piece.strip()) > 40:
-            chunks.append({"source": f"{path.name} > part {n}", "text": f"{path.name}\n{piece}"})
+            chunks.append({"source": f"{name} > part {n}", "text": f"{name}\n{piece}"})
             n += 1
         start += size - overlap
     return chunks
@@ -132,9 +142,11 @@ class Retriever:
         # small embedding model does not always link "tell me about yourself" to it.
         self.profile = next((c for c in self.chunks if c["source"].startswith("resume > Profile")), None)
 
-    def search(self, question: str, k: int = 3) -> list[dict]:
+    def search(self, question: str, k: int = 3, query_vec: np.ndarray | None = None) -> list[dict]:
         # Step 1: the 8 closest sections by meaning (FAISS).
-        scores, ids = self.index.search(embed([question], is_query=True), max(k, 8))
+        if query_vec is None:
+            query_vec = embed([question], is_query=True)
+        scores, ids = self.index.search(query_vec, max(k, 8))
         # Step 2 (re-ranking): a small bonus for every question word that also
         # appears in the section's heading. The small embedding model alone
         # mixed up "Tell me about a time you worked in a team" with

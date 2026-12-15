@@ -36,7 +36,8 @@ KEYWORDS = {
         "five years", "5 years", "conflict", "team", "challenge", 
         "fail", "mistake", "tell me about a time", "about yourself",
         "salary", "relocate", "hire you", "proud", "pressure", "leader",
-        "motivat", "goal", "why this company", "gap",
+        "motivat", "goal", "why this company", "gap", "good fit", "this role",
+        "this position", "why should", "notice period", "expect",
     ],
 }
 

@@ -167,3 +167,31 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent);
   .upload { min-height: 48px; align-items: center; }
   details summary { padding: 10px 0; }
 }
+
+/* ---------- projects ---------- */
+.titlebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.picker select {
+  font: inherit; font-size: 0.85rem; max-width: 46vw; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+}
+.projectlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pcard {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 10px 12px; min-height: 56px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 0.9rem;
+}
+.pcard.on { border: 2px solid var(--accent); }
+.pcard.new { justify-content: center; color: var(--accent); font-weight: 600; border-style: dashed; }
+.pcard .muted { font-size: 0.78rem; }
+.project h2 { margin: 0; font-size: 1.1rem; }
+.project h3 { margin: 14px 0 8px; font-size: 0.95rem; }
+.row.spread { justify-content: space-between; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+.field input, .field textarea {
+  font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical;
+}
+details.shared { margin-top: 8px; }
+details.shared summary { cursor: pointer; padding: 8px 0; }
+details.shared .files { margin-top: 8px; }
+@media (pointer: coarse) { .picker select { min-height: 40px; } }

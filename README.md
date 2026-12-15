@@ -34,6 +34,27 @@ new each run and stops working when you press Ctrl+C. A fresh link can take abou
 
 Needs: Python 3.11+, Node 18+, and `cloudflared` for phone mode (`brew install cloudflared`).
 
+### Install it as an app
+
+Open the app's https link (the Render link, or the `--phone` tunnel) and:
+- **Android (Chrome):** menu (three dots) > **Add to Home screen** / **Install app**
+- **iPhone (Safari):** Share button > **Add to Home Screen**
+- **Laptop (Chrome / Edge):** the install icon at the right end of the address bar
+
+It then opens full-screen from its own icon. A small service worker keeps the app's page and icons cached, so it
+opens instantly even while the free server is waking up; questions and answers always go to the server.
+
+### Projects (like Claude Projects)
+
+The **Projects** tab holds one project per interview: its own files (job description, company notes, a tailored
+resume) and instructions ("RAG-heavy role, keep answers under 60 words"). Pick a project from the menu at the top
+and answers use its files on top of your own notes and follow its instructions.
+
+Your browser keeps the real copy of each project; the server keeps a working copy (file text cut into chunks plus
+their embeddings) in memory. When the free server restarts and forgets, it answers `409` and the app re-sends the
+project automatically, so nothing is lost. The chosen project is sent as soon as you pick it, so the first
+question does not wait for its files to be embedded.
+
 ### Hosted on Render (always-on link)
 
 The repo has a `Dockerfile` and a `render.yaml`. On Render: **New -> Blueprint**, pick this repo, then paste
@@ -51,8 +72,10 @@ minute. Uploaded files are lost when the server restarts.
 |---|---|
 | Voice questions | Browser speech recognition shows words live; 1.8 s of silence = question finished, auto-sent. Browsers without it (Firefox) record audio → Groq Whisper. |
 | Personal answers (RAG) | Top-3 note chunks from FAISS + my profile go into every prompt; the prompt forbids inventing numbers or projects. |
-| Upload your files | "My files" tab: PDF / Markdown / text up to 5 MB, chunked and indexed immediately. |
-| Accuracy where it matters | All interview questions → gpt-oss-120b (fewer mistakes, no invented numbers); small talk → gpt-oss-20b. Temperature 0.2, short thinking (`reasoning_effort=low`). |
+| Projects | One per interview: its own files (job description, company notes) and instructions; pick it from the top menu. Its top-2 chunks join the top-3 from my notes. |
+| Upload your files | Into a project, or "Files for every project": PDF / Markdown / text up to 5 MB, chunked and indexed immediately. |
+| Installable app | Web app manifest, icons and a service worker: Add to Home Screen on Android / iPhone, install on desktop. |
+| Fast and accurate | Qwen3.8 27B on Groq with thinking switched off: first words in ~0.4 s, 28/30 key facts, no invented numbers in the 30-question eval. Temperature 0.2, short thinking (`reasoning_effort=low`). |
 | Follow-ups | Last 3 Q&As are sent along, so "can you optimise it?" works. Toggle off for a new topic. |
 | History | Past answers stay on the device (browser storage), with copy and clear. |
 | Stop | Cancel an answer mid-stream. |
@@ -67,7 +90,7 @@ minute. Uploaded files are lost when the server restarts.
  │ (or audio →  ─────────┼──► /transcribe  │ 2. rag.py       embed question (bge-small, local)│
  │  Groq Whisper)        │                 │                 FAISS → top-3 chunks + profile   │
  │ question + last 3 Q&A ├────────────────►│ 3. prompts.py   rules + style for the type       │
- │                       │◄─ streamed text │ 4. llm.py       Groq gpt-oss-120b, stream=True    │
+ │                       │◄─ streamed text │ 4. llm.py       Groq Qwen3.8 27B, stream=True     │
  │ answer card (live)    │  type, sources  │                                                   │
  │ My files: upload      ├──► /api/files ─►│ save to data/uploads → re-chunk → rebuild index  │
  └──────────────────────┘                 └───────────────────────────────────────────────┘
@@ -91,7 +114,7 @@ minute. Uploaded files are lost when the server restarts.
 
 - **Groq over a local LLM:** a big model on 8 GB RAM would swap and be slow; Groq's free tier answers in well under a second.
   Embeddings stay local because they are small and private.
-- **Model choice:** Groq dropped its Llama chat models in 2026. In tests the 20B model invented numbers in an HR answer, so every interview question uses gpt-oss-120b (first words in about 0.5-1 s).
+- **Model choice:** Groq dropped its Llama chat models in 2026. gpt-oss-120b was accurate but always "thinks" before its first word (median 0.73 s). Qwen3.8 27B can skip thinking: median 0.38 s, and in the same 30-question test it got more key facts right (28/30 vs 25/30) with no invented numbers, so it is now the default. Both names are in `.env`.
 - **Browser speech first, Whisper fallback:** browser recognition is free and shows words live; Whisper covers browsers without it.
 - **Silence = end of question:** simple, explainable question-end detection (1.8 s).
 - **FAISS `IndexFlatIP` (exact search):** tens of chunks, so exact search is instant.
@@ -127,12 +150,24 @@ Then open http://localhost:5173 (Vite forwards `/api` to port 8000).
 
 | | v1 baseline | v2 after fixes |
 |---|---|---|
-| Median time to first word | 710 ms | **646 ms** |
-| Questions under 2 s | 29/30 | **30/30** |
-| Classifier picked the right type | 26/30 | **30/30** |
-| Right note in the top 3 | 17/21 | **20/21** |
+| Median time to first word | 710 ms | 646 ms |
+| Questions under 2 s | 29/30 | 30/30 |
+| Classifier picked the right type | 26/30 | 30/30 |
+| Right note in the top 3 | 17/21 | 20/21 |
+
+Then with my own HR answers (v3, gpt-oss-120b) and after switching to Qwen with thinking off (v4):
+
+| | v3 gpt-oss-120b | v4 Qwen3.8 27B |
+|---|---|---|
+| Median time to first word | 734 ms | **376 ms** |
+| Full answer | 1104 ms | **692 ms** |
+| Right note in the top 3 | 21/21 | **21/21** |
+| Answer contains the expected key facts | 25/30 | **28/30** |
+| Numbers not found in my notes (invented) | 0 | **0** |
 
 Retrieval uses FAISS plus a small re-ranking step (bonus for question words found in a note's heading).
+Speed: one Groq client is reused for every question (a new one opens a new secure connection each time), and
+the embedding model and the Groq connection are warmed up when the server starts.
 
 ## Roadmap
 

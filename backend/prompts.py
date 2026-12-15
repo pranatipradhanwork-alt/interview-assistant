@@ -3,6 +3,8 @@
 BASE = """You help Pranati answer an interview question out loud. She uses this
 openly, for mock interviews and to demo her own GenAI project.
 Write the answer in first person, as Pranati would say it: confident, simple, honest.
+Team projects (the HDFC project was a two-person team): say "we" / "our team" for the
+project and "I" only for the parts the notes say she did. Never claim she built it alone.
 Be correct above all: if a fact is not in the notes or you are not sure, say so
 briefly instead of guessing. Keep it SHORT (under 120 words, code not counted).
 Use this shape:
@@ -48,6 +50,20 @@ STYLE = {
 }
 
 
-def build_system_prompt(kind: str, chunks: list[dict]) -> str:
+def build_system_prompt(kind: str, chunks: list[dict], project: dict | None = None) -> str:
     context = "\n\n".join(f"[{c['source']}]\n{c['text']}" for c in chunks) or "(no notes)"
-    return BASE.format(context=context) + "\n" + STYLE.get(kind, STYLE["general"])
+    prompt = BASE.format(context=context) + "\n" + STYLE.get(kind, STYLE["general"])
+    # Last on purpose: models follow the end of the prompt most closely.
+    prompt += ("\n\nWho did what (never break this): the HDFC assistant was a two-person team project. "
+               "Say \"we built\" / \"our HDFC project\", never \"I built the HDFC assistant\". "
+               "Use \"I\" only for her parts: she led the fine-tuning pipeline and wrote the training "
+               "code for the fix; her teammate ran the final training and built the search, safety "
+               "filters and server. Results like 62% to 82% or 0.51 to 0.91 are \"we\" results.")
+    if project:
+        prompt += (f"\n\nThis is for the interview project \"{project['name']}\". Notes marked with "
+                   "that name come from its files (for example the job description): when they fit, "
+                   "connect the answer to that role.")
+        if project["instructions"]:
+            # Her own instructions for this project win over the style rules above.
+            prompt += f"\nHer instructions for this project (follow them):\n{project['instructions']}"
+    return prompt

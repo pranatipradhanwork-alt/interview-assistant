@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useVoice } from "./voice.js";
 import VoiceTest from "./VoiceTest.jsx";
+import { ProjectPicker, ProjectsTab, loadProjects, revOf, sendProject } from "./Projects.jsx";
 
 const EXAMPLES = [
   "Tell me about yourself",
@@ -29,7 +30,9 @@ function Rich({ text }) {
       <pre key={i} className="code">{part.replace(/^\w*\n/, "")}</pre>
     ) : part.trim() ? (
       <p key={i} className="prose">
-        {part.trim().split("**").map((bit, j) => (j % 2 ? <b key={j}>{bit}</b> : bit))}
+        {part.trim()
+          .replace(/^\s*[*-]\s+/gm, "• ")  // markdown bullets ("*   text") -> a real bullet
+          .split("**").map((bit, j) => (j % 2 ? <b key={j}>{bit}</b> : bit))}
       </p>
     ) : null
   );
@@ -149,7 +152,10 @@ export default function App() {
   const [autoSend, setAutoSend] = useState(() => store.get("autoSend", true));
   const [whisper, setWhisper] = useState(() => store.get("whisper", false));
   const [error, setError] = useState("");
+  const [projectList, setProjectList] = useState(loadProjects);
+  const [activeId, setActiveId] = useState(() => store.get("activeProject", null));
   const abortRef = useRef(null);
+  const activeProject = projectList.find((p) => p.id === activeId) || null;
 
   const api = (url, opts = {}) =>
     fetch(url, { ...opts, headers: { ...(opts.headers || {}), "X-App-Pin": pin } });
@@ -169,6 +175,12 @@ export default function App() {
   useEffect(() => store.set("history", history.slice(0, 30)), [history]);
   useEffect(() => store.set("autoSend", autoSend), [autoSend]);
   useEffect(() => store.set("whisper", whisper), [whisper]);
+  useEffect(() => store.set("activeProject", activeProject ? activeId : null), [activeId, activeProject]);
+  // Speed: send the chosen project to the server as soon as it is picked, so the
+  // first question does not wait for its files to be embedded.
+  useEffect(() => {
+    if (activeProject && locked === false) sendProject(api, activeProject).catch(() => {});
+  }, [activeId, locked]);
 
   const voice = useVoice({
     api,
@@ -192,13 +204,21 @@ export default function App() {
     // Last 3 finished Q&As go along, so follow-ups ("optimise it") make sense.
     const context = followUp ? history.slice(0, 3).reverse().map(({ q, a }) => ({ q, a })) : [];
 
+    const project = activeProject ? { id: activeProject.id, rev: revOf(activeProject) } : null;
+    const send = () => api("/api/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: text, history: context, project }),
+      signal: controller.signal,
+    });
+
     try {
-      const res = await api("/api/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: text, history: context }),
-        signal: controller.signal,
-      });
+      let res = await send();
+      if (res.status === 409) {
+        // The server restarted (free hosting) and forgot the project: send it, then ask again.
+        await sendProject(api, activeProject);
+        res = await send();
+      }
       if (res.status === 401) { setLocked(true); return; }
       if (!res.ok) throw new Error(`server said ${res.status}`);
 
@@ -238,10 +258,13 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <h1>Interview Assistant</h1>
+        <div className="titlebar">
+          <h1>Interview Assistant</h1>
+          <ProjectPicker list={projectList} activeId={activeProject ? activeId : null} onPick={setActiveId} />
+        </div>
         <nav aria-label="Sections">
           <button className={tab === "ask" ? "on" : ""} aria-current={tab === "ask" ? "page" : undefined} onClick={() => setTab("ask")}>Ask</button>
-          <button className={tab === "files" ? "on" : ""} aria-current={tab === "files" ? "page" : undefined} onClick={() => setTab("files")}>My files</button>
+          <button className={tab === "files" ? "on" : ""} aria-current={tab === "files" ? "page" : undefined} onClick={() => setTab("files")}>Projects</button>
           <button className={tab === "test" ? "on" : ""} aria-current={tab === "test" ? "page" : undefined} onClick={() => setTab("test")}>Voice test</button>
         </nav>
       </header>
@@ -251,7 +274,13 @@ export default function App() {
         {tab === "test" ? (
           <VoiceTest api={api} />
         ) : tab === "files" ? (
-          <FilesTab api={api} />
+          <ProjectsTab api={api} list={projectList} setList={setProjectList}
+                       activeId={activeProject ? activeId : null} setActiveId={setActiveId}>
+            <details className="shared">
+              <summary>Files for every project (saved on the server)</summary>
+              <FilesTab api={api} />
+            </details>
+          </ProjectsTab>
         ) : (
           <>
             {error && <div className="error" role="alert">{error}</div>}

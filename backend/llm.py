@@ -4,12 +4,12 @@ Plain words: "streaming" means Groq sends the answer a few words at a time
 instead of waiting for the whole thing. We pass each piece straight on to the
 browser, so the first words appear in well under a second.
 
-Two models (both free on Groq, both OpenAI open-weight "gpt-oss"):
-- SMART (120B) for every interview question: fewer mistakes, does not
-  invent numbers. First words in about 1-1.5 s.
-- FAST (20B) only for "general" chit-chat.
-Both names live in .env, so you can switch when Groq changes its model list
-(it dropped the Llama chat models in 2026).
+Model: Qwen3.8 27B on Groq, with "thinking" switched off. In a 30-question test
+(eval/results/v4-qwen) it started answering in 0.38 s (median) versus 0.73 s
+for gpt-oss-120b, got more key facts right (28/30 vs 25/30) and invented no
+numbers. gpt-oss models always think first, so they are slower to the first word.
+Both model names live in .env (SMART for interview questions, FAST for small
+talk), so you can switch when Groq changes its model list.
 """
 import os
 from typing import Iterator
@@ -24,15 +24,44 @@ NO_KEY = ("No GROQ_API_KEY found. Open the .env file in the project folder, "
           "paste your free key from console.groq.com/keys, and restart.")
 
 
+_client: Groq | None = None
+_client_key = ""
+
+
 def get_client() -> Groq | None:
+    """One Groq client for the whole app, reused for every question.
+    Speed: a new client opens a new secure (TLS) connection each time, which
+    costs ~0.2-0.5 s; a reused client keeps the connection open."""
+    global _client, _client_key
     api_key = os.getenv("GROQ_API_KEY", "").strip()
-    return Groq(api_key=api_key) if api_key else None
+    if not api_key:
+        return None
+    if _client is None or api_key != _client_key:
+        _client, _client_key = Groq(api_key=api_key, max_retries=1), api_key
+    return _client
+
+
+def warm_up() -> None:
+    """Open the connection to Groq at start-up (listing models costs no tokens)."""
+    try:
+        client = get_client()
+        if client:
+            client.models.list()
+    except Exception:
+        pass  # a wrong key or no internet shows up later, on the first question
 
 
 def pick_model(kind: str) -> str:
     if kind in NEEDS_SMART:
-        return os.getenv("GROQ_MODEL_SMART", "openai/gpt-oss-120b")
-    return os.getenv("GROQ_MODEL_FAST", "openai/gpt-oss-20b")
+        return os.getenv("GROQ_MODEL_SMART", "qwen/qwen3.8-27b")
+    return os.getenv("GROQ_MODEL_FAST", "qwen/qwen3.8-27b")
+
+
+def reasoning_for(model: str) -> str:
+    """How long the model "thinks" before its first visible word.
+    Qwen3 can skip thinking completely ("none"): first words in ~0.3 s.
+    gpt-oss cannot; "low" is its shortest (~0.6-0.8 s)."""
+    return "none" if "qwen" in model.lower() else "low"
 
 
 def stream_answer(system_prompt: str, question: str, kind: str,
@@ -50,14 +79,15 @@ def stream_answer(system_prompt: str, question: str, kind: str,
         messages.append({"role": "assistant", "content": turn["a"][:2000]})
     messages.append({"role": "user", "content": question})
 
+    model = pick_model(kind)
     try:
         stream = client.chat.completions.create(
-            model=pick_model(kind),
+            model=model,
             messages=messages,
             temperature=0.2,   # low = steadier, fewer made-up details
             # gpt-oss "thinks" before answering; thinking tokens count here too.
             max_tokens=1600 if kind in ("dsa", "sql") else 1000,
-            reasoning_effort="low",  # think briefly = faster first words
+            reasoning_effort=reasoning_for(model),
             stream=True,
         )
         for part in stream:

@@ -20,9 +20,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from classify import classify
-from llm import stream_answer, transcribe
+import projects
+from llm import stream_answer, transcribe, warm_up
 from prompts import build_system_prompt
-from rag import ALLOWED, ROOT, UPLOAD_DIR, Retriever, build_index
+from rag import ALLOWED, ROOT, UPLOAD_DIR, Retriever, build_index, embed, read_file
 import voice_eval
 
 load_dotenv(ROOT / ".env")  # reads GROQ_API_KEY and APP_PIN from the .env file
@@ -30,6 +31,16 @@ load_dotenv(ROOT / ".env")  # reads GROQ_API_KEY and APP_PIN from the .env file
 app = FastAPI(title="Interview Assistant")
 retriever = Retriever()
 MAX_UPLOAD_MB = 5
+
+
+@app.on_event("startup")
+def startup():
+    """Speed: do the slow first-time work now, not on the first question.
+    Loading the embedding model takes ~1 s and opening the secure connection to
+    Groq takes ~0.2-0.5 s; after this, the first question is as fast as the rest."""
+    import threading
+    retriever.search("warm up", k=1)
+    threading.Thread(target=warm_up, daemon=True).start()
 
 
 # ---------- PIN lock ----------
@@ -88,9 +99,15 @@ class Turn(BaseModel):
     a: str = Field(max_length=6000)
 
 
+class ProjectRef(BaseModel):
+    id: str = Field(max_length=32)
+    rev: str = Field(max_length=64)
+
+
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=5)
+    project: ProjectRef | None = None
 
 
 @app.post("/api/answer", dependencies=[Depends(check_pin)])
@@ -99,9 +116,18 @@ def answer(q: Question):
     if not text:
         raise HTTPException(400, "Empty question")
 
+    project = None
+    if q.project:
+        project = projects.get(q.project.id, q.project.rev)
+        if project is None:  # server restarted or has an old copy: the app re-sends it
+            raise HTTPException(409, "Project not loaded")
+
     kind = classify(text)
-    chunks = retriever.search(text, k=3)
-    system_prompt = build_system_prompt(kind, chunks)
+    query_vec = embed([text], is_query=True)  # embedded once, used for both searches
+    chunks = retriever.search(text, k=3, query_vec=query_vec)
+    if project:
+        chunks = projects.search(project, query_vec, text, k=2) + chunks
+    system_prompt = build_system_prompt(kind, chunks, project)
 
     # Small facts go in headers so the browser can show them before the text arrives.
     headers = {
@@ -114,6 +140,57 @@ def answer(q: Question):
         media_type="text/plain; charset=utf-8",
         headers=headers,
     )
+
+
+# ---------- Projects (files + instructions per interview) ----------
+class ProjectFile(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    text: str = Field(max_length=projects.MAX_FILE_CHARS)
+
+
+class ProjectIn(BaseModel):
+    rev: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=80)
+    instructions: str = Field(default="", max_length=projects.MAX_INSTRUCTIONS)
+    files: list[ProjectFile] = Field(default_factory=list, max_length=projects.MAX_FILES)
+
+
+@app.put("/api/projects/{pid}", dependencies=[Depends(check_pin)])
+def put_project(pid: str, p: ProjectIn):
+    if not projects.valid_id(pid):
+        raise HTTPException(400, "Bad project id")
+    n = projects.put(pid, p.rev, p.name.strip(), p.instructions.strip(),
+                     [f.model_dump() for f in p.files])
+    return {"ok": True, "chunks": n}
+
+
+@app.delete("/api/projects/{pid}", dependencies=[Depends(check_pin)])
+def delete_project(pid: str):
+    if projects.valid_id(pid):
+        projects.delete(pid)
+    return {"ok": True}
+
+
+@app.post("/api/extract", dependencies=[Depends(check_pin)])
+async def extract_text(file: UploadFile = File(...)):
+    """Turn an uploaded PDF / .md / .txt into plain text for a project. Nothing is
+    saved here; the app keeps the text and sends it with the project."""
+    name = safe_name(file.filename)
+    data = await file.read()
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"File is bigger than {MAX_UPLOAD_MB} MB")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / name
+        path.write_bytes(data)
+        try:
+            text = read_file(path)
+        except Exception:
+            raise HTTPException(400, "Could not read this file")
+    text = text.strip()[:projects.MAX_FILE_CHARS]
+    if not text:
+        raise HTTPException(400, "No text found (a scanned PDF has only pictures)")
+    return {"name": name, "text": text}
 
 
 # ---------- Voice ----------
@@ -213,6 +290,8 @@ def voice_summary(condition: str = "quiet"):
 
 
 # Serve the built React app (frontend/dist) at "/" so one server does everything.
+import mimetypes
+mimetypes.add_type("application/manifest+json", ".webmanifest")  # phones need the right type to install
 DIST = ROOT / "frontend" / "dist"
 if DIST.exists():
     app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")
